@@ -1,0 +1,266 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and settings",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "sellerStatus": { "type": "string", "enum": ["none", "pending", "approved", "rejected"] },
+        "sellerInfo": {
+          "type": "object",
+          "properties": {
+            "businessName": { "type": "string" },
+            "description": { "type": "string" },
+            "address": { "type": "string" },
+            "phone": { "type": "string" },
+            "bankAccount": { "type": "string" }
+          }
+        },
+        "wallet": {
+          "type": "object",
+          "properties": {
+            "purchasedCredits": { "type": "number" },
+            "bonusCredits": { "type": "number" },
+            "bonusExpiry": { "type": "string", "format": "date-time" },
+            "freeListingsThisMonth": { "type": "integer" },
+            "lastQuotaReset": { "type": "string", "format": "date-time" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Pet": {
+      "title": "Pet",
+      "description": "Information about a pet",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "species": { "type": "string" },
+        "breed": { "type": "string" },
+        "birthday": { "type": "string", "format": "date" },
+        "weight": { "type": "number" },
+        "allergies": { "type": "string" },
+        "microchip": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "species", "ownerId"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Life schedule reminders",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["food", "water", "litter", "bath", "grooming", "other"] },
+        "time": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "monthly", "once"] },
+        "lastCompleted": { "type": "string", "format": "date-time" }
+      },
+      "required": ["petId", "title", "type", "time"]
+    },
+    "HealthRecord": {
+      "title": "Health Record",
+      "description": "Medical and vaccine records",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "type": { "type": "string", "enum": ["vaccine", "medication", "illness", "checkup"] },
+        "title": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "nextDueDate": { "type": "string", "format": "date" },
+        "notes": { "type": "string" }
+      },
+      "required": ["petId", "type", "title", "date"]
+    },
+    "WeightLog": {
+      "title": "Weight Log",
+      "description": "Tracking pet weight over time",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "weight": { "type": "number" },
+        "date": { "type": "string", "format": "date" }
+      },
+      "required": ["petId", "weight", "date"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Tracking pet-related costs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "category": { "type": "string", "enum": ["food", "litter", "toy", "medical", "other"] },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "format": "date" },
+        "note": { "type": "string" }
+      },
+      "required": ["petId", "category", "amount", "date"]
+    },
+    "LitterLog": {
+      "title": "Litter Log",
+      "description": "Tracking bathroom habits",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "type": { "type": "string", "enum": ["urine", "stool", "both"] },
+        "quality": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["petId", "type", "date"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Emergency contacts and places",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["vet", "hospital", "groomer", "other"] },
+        "phone": { "type": "string" },
+        "address": { "type": "string" }
+      },
+      "required": ["petId", "name", "type"]
+    },
+    "GalleryImage": {
+      "title": "Gallery Image",
+      "description": "Photos of the pet",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "url": { "type": "string" },
+        "caption": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["petId", "url", "createdAt"]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "Short social updates for pets",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "petName": { "type": "string" },
+        "petPhotoUrl": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "caption": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["private", "family", "friends", "public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["petId", "imageUrl", "ownerId", "visibility", "createdAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Community feed posts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "petId": { "type": "string" },
+        "petName": { "type": "string" },
+        "petPhotoUrl": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "caption": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["private", "family", "friends", "public"] },
+        "likes": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["petId", "imageUrl", "ownerId", "ownerName", "visibility", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Items for sale in the shop",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string" },
+        "imageUrls": { "type": "array", "items": { "type": "string" } },
+        "stock": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "listingFeePaid": { "type": "number" },
+        "isSticky": { "type": "boolean" },
+        "isHighlighted": { "type": "boolean" },
+        "isBumped": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerId", "name", "price", "imageUrls", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Product purchases",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "totalPrice": { "type": "number" },
+        "commissionFee": { "type": "number" },
+        "sellerEarnings": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "paid", "shipped", "delivered", "cancelled"] },
+        "shippingAddress": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "sellerId", "productId", "totalPrice", "status", "createdAt"]
+    },
+    "CreditTransaction": {
+      "title": "Credit Transaction",
+      "description": "History of credit usage and purchases",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["purchase", "bonus", "listing_fee", "addon_fee", "refund"] },
+        "creditType": { "type": "string", "enum": ["purchased", "bonus", "mixed"] },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "type", "creditType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/pets/{petId}": { "schema": "Pet", "description": "Pet profiles" },
+    "/reminders/{reminderId}": { "schema": "Reminder", "description": "Reminders" },
+    "/healthRecords/{recordId}": { "schema": "HealthRecord", "description": "Health records" },
+    "/weightLogs/{logId}": { "schema": "WeightLog", "description": "Weight tracking" },
+    "/expenses/{expenseId}": { "schema": "Expense", "description": "Expense tracking" },
+    "/litterLogs/{logId}": { "schema": "LitterLog", "description": "Litter habits" },
+    "/contacts/{contactId}": { "schema": "Contact", "description": "Emergency contacts" },
+    "/galleryImages/{imageId}": { "schema": "GalleryImage", "description": "Pet gallery photos" },
+    "/stories/{storyId}": { "schema": "Story", "description": "Pet stories" },
+    "/posts/{postId}": { "schema": "Post", "description": "Community posts" },
+    "/connections/{connectionId}": { "schema": "Connection", "description": "User connections" },
+    "/products/{productId}": { "schema": "Product", "description": "Shop products" },
+    "/orders/{orderId}": { "schema": "Order", "description": "Shop orders" },
+    "/creditTransactions/{transactionId}": { "schema": "CreditTransaction", "description": "Credit history" }
+  }
+}

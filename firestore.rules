@@ -1,0 +1,195 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: /users/{userId}
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - displayName: string
+    //   - photoURL: string
+    //   - role: string (admin/user)
+    //
+    // Collection: /pets/{petId}
+    //   - ownerId: string (required)
+    //   - name: string (required)
+    //   - species: string (required)
+    //   - breed: string
+    //   - birthday: string (date)
+    //   - weight: number
+    //   - photoUrl: string
+    //
+    // Collection: /reminders/{reminderId}
+    //   - petId: string (required)
+    //   - title: string (required)
+    //   - type: string (required, enum)
+    //   - time: string (required)
+    //
+    // Collection: /healthRecords/{recordId}
+    //   - petId: string (required)
+    //   - type: string (required, enum)
+    //   - title: string (required)
+    //   - date: string (required, date)
+    //
+    // Collection: /weightLogs/{logId}
+    //   - petId: string (required)
+    //   - weight: number (required)
+    //   - date: string (required, date)
+    //
+    // Collection: /expenses/{expenseId}
+    //   - petId: string (required)
+    //   - category: string (required, enum)
+    //   - amount: number (required)
+    //   - date: string (required, date)
+    //
+    // Collection: /litterLogs/{logId}
+    //   - petId: string (required)
+    //   - type: string (required, enum)
+    //   - date: string (required, date-time)
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "winai543@gmail.com" && request.auth.token.email_verified == true));
+    }
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    function isPetOwner(petId) {
+      return isAuthenticated() && get(/databases/$(database)/documents/pets/$(petId)).data.ownerId == request.auth.uid;
+    }
+    function isApprovedSeller() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.sellerStatus == 'approved';
+    }
+
+    // User Rules
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.uid is string && data.uid.size() > 0 &&
+               data.email is string && isValidEmail(data.email) &&
+               (!('role' in data) || data.role in ['admin', 'user']) &&
+               (!('sellerStatus' in data) || data.sellerStatus in ['none', 'pending', 'approved', 'rejected']);
+      }
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin()) && 
+                    (request.resource.data.role == resource.data.role || isAdmin()) &&
+                    (request.resource.data.sellerStatus == resource.data.sellerStatus || isAdmin() || (resource.data.sellerStatus == 'none' && request.resource.data.sellerStatus == 'pending'));
+    }
+
+    // Pet Rules
+    match /pets/{petId} {
+      function isValidPet(data) {
+        return data.ownerId is string && data.ownerId == request.auth.uid &&
+               data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+               data.species is string && data.species.size() > 0;
+      }
+      allow read: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidPet(request.resource.data);
+      allow update: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin()) && isValidPet(request.resource.data);
+      allow delete: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Sub-data Rules (Reminders, Health, Weight, Expenses, Litter)
+    match /reminders/{id} {
+      allow read: if isAuthenticated() && (isPetOwner(resource.data.petId) || isAdmin());
+      allow create: if isAuthenticated() && isPetOwner(request.resource.data.petId);
+      allow update: if isAuthenticated() && isPetOwner(resource.data.petId) && isPetOwner(request.resource.data.petId);
+      allow delete: if isAuthenticated() && isPetOwner(resource.data.petId);
+    }
+    match /healthRecords/{id} {
+      allow read: if isAuthenticated() && (isPetOwner(resource.data.petId) || isAdmin());
+      allow create: if isAuthenticated() && isPetOwner(request.resource.data.petId);
+      allow update: if isAuthenticated() && isPetOwner(resource.data.petId) && isPetOwner(request.resource.data.petId);
+      allow delete: if isAuthenticated() && isPetOwner(resource.data.petId);
+    }
+    match /weightLogs/{id} {
+      allow read: if isAuthenticated() && (isPetOwner(resource.data.petId) || isAdmin());
+      allow create: if isAuthenticated() && isPetOwner(request.resource.data.petId);
+      allow update: if isAuthenticated() && isPetOwner(resource.data.petId) && isPetOwner(request.resource.data.petId);
+      allow delete: if isAuthenticated() && isPetOwner(resource.data.petId);
+    }
+    match /expenses/{id} {
+      allow read: if isAuthenticated() && (isPetOwner(resource.data.petId) || isAdmin());
+      allow create: if isAuthenticated() && isPetOwner(request.resource.data.petId);
+      allow update: if isAuthenticated() && isPetOwner(resource.data.petId) && isPetOwner(request.resource.data.petId);
+      allow delete: if isAuthenticated() && isPetOwner(resource.data.petId);
+    }
+    match /litterLogs/{id} {
+      allow read: if isAuthenticated() && (isPetOwner(resource.data.petId) || isAdmin());
+      allow create: if isAuthenticated() && isPetOwner(request.resource.data.petId);
+      allow update: if isAuthenticated() && isPetOwner(resource.data.petId) && isPetOwner(request.resource.data.petId);
+      allow delete: if isAuthenticated() && isPetOwner(resource.data.petId);
+    }
+    match /contacts/{id} {
+      allow read: if isAuthenticated() && (isPetOwner(resource.data.petId) || isAdmin());
+      allow create: if isAuthenticated() && isPetOwner(request.resource.data.petId);
+      allow update: if isAuthenticated() && isPetOwner(resource.data.petId) && isPetOwner(request.resource.data.petId);
+      allow delete: if isAuthenticated() && isPetOwner(resource.data.petId);
+    }
+    match /galleryImages/{id} {
+      allow read: if isAuthenticated() && (isPetOwner(resource.data.petId) || isAdmin());
+      allow create: if isAuthenticated() && isPetOwner(request.resource.data.petId);
+      allow update: if isAuthenticated() && isPetOwner(resource.data.petId) && isPetOwner(request.resource.data.petId);
+      allow delete: if isAuthenticated() && isPetOwner(resource.data.petId);
+    }
+    function isFriend(ownerId) {
+      return exists(/databases/$(database)/documents/connections/$(request.auth.uid + '_' + ownerId)) && 
+             get(/databases/$(database)/documents/connections/$(request.auth.uid + '_' + ownerId)).data.status == 'accepted' &&
+             get(/databases/$(database)/documents/connections/$(request.auth.uid + '_' + ownerId)).data.type == 'friend';
+    }
+    function isFamily(ownerId) {
+      return exists(/databases/$(database)/documents/connections/$(request.auth.uid + '_' + ownerId)) && 
+             get(/databases/$(database)/documents/connections/$(request.auth.uid + '_' + ownerId)).data.status == 'accepted' &&
+             get(/databases/$(database)/documents/connections/$(request.auth.uid + '_' + ownerId)).data.type == 'family';
+    }
+    function canReadContent(data) {
+      return data.visibility == 'public' || 
+             data.ownerId == request.auth.uid ||
+             (data.visibility == 'friends' && isFriend(data.ownerId)) ||
+             (data.visibility == 'family' && isFamily(data.ownerId));
+    }
+
+    match /stories/{id} {
+      allow read: if isAuthenticated() && canReadContent(resource.data);
+      allow create: if isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow delete: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+    match /posts/{id} {
+      allow read: if isAuthenticated() && canReadContent(resource.data);
+      allow create: if isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']));
+      allow delete: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+    match /connections/{id} {
+      allow read: if isAuthenticated() && (resource.data.requesterId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.requesterId == request.auth.uid;
+      allow update: if isAuthenticated() && (resource.data.receiverId == request.auth.uid || resource.data.requesterId == request.auth.uid);
+      allow delete: if isAuthenticated() && (resource.data.requesterId == request.auth.uid || resource.data.receiverId == request.auth.uid || isAdmin());
+    }
+    match /products/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isApprovedSeller() && request.resource.data.sellerId == request.auth.uid;
+      allow update: if isApprovedSeller() && resource.data.sellerId == request.auth.uid;
+      allow delete: if (isAuthenticated() && resource.data.sellerId == request.auth.uid) || isAdmin();
+    }
+    match /orders/{id} {
+      allow read: if isAuthenticated() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.buyerId == request.auth.uid;
+      allow update: if isAuthenticated() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid || isAdmin());
+    }
+  }
+}
